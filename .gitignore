@@ -1,0 +1,14 @@
+# Build
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local config and secrets
+.env
+application-local.properties
+
+# Logs
+*.log
