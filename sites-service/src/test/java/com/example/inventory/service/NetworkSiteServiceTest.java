@@ -4,17 +4,12 @@ import com.example.inventory.dto.request.SiteCreateRequest;
 import com.example.inventory.dto.request.SiteFullUpdateRequest;
 import com.example.inventory.dto.request.SitePartialUpdateRequest;
 import com.example.inventory.dto.response.PageResponse;
-import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.SiteResponse;
 import com.example.inventory.entity.NetworkSite;
-import com.example.inventory.entity.Router;
-import com.example.inventory.entity.Shelf;
-import com.example.inventory.entity.Slot;
 import com.example.inventory.exception.ConflictException;
 import com.example.inventory.exception.NotFoundException;
 import com.example.inventory.mapper.NetworkSiteMapper;
-import com.example.inventory.mapper.RouterMapper;
-import com.example.inventory.repository.*;
+import com.example.inventory.repository.NetworkSiteRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,21 +34,6 @@ public class NetworkSiteServiceTest {
 
     @Mock
     private NetworkSiteMapper mapper;
-
-    @Mock
-    private RouterRepository routerRepository;
-
-    @Mock
-    private ShelfRepository shelfRepository;
-
-    @Mock
-    private SlotRepository slotRepository;
-
-    @Mock
-    private CardRepository cardRepository;
-
-    @Mock
-    private RouterMapper routerMapper;
 
     @InjectMocks
     private NetworkSiteService service;
@@ -359,120 +339,27 @@ public class NetworkSiteServiceTest {
 
 
     @Test
-    void shouldDeleteSiteWhenItHasNoRouters() {
+    void shouldDeleteSiteWhenItExists() {
         Long siteId = 1L;
-
         NetworkSite site = new NetworkSite();
 
         when(repository.findById(siteId)).thenReturn(Optional.of(site));
-        when(repository.existsByIdAndRoutersIsNotEmpty(siteId)).thenReturn(false);
 
-        service.delete(siteId, false);
+        service.delete(siteId);
 
         verify(repository).findById(siteId);
-        verify(repository).existsByIdAndRoutersIsNotEmpty(siteId);
         verify(repository).delete(site);
     }
 
     @Test
-    void shouldThrowConflictExceptionWhenSiteHasRoutersAndCascadeIsFalse() {
-        Long siteId = 1L;
+    void shouldThrowNotFoundExceptionWhenDeletingMissingSite() {
+        Long siteId = 99L;
 
-        NetworkSite site = new NetworkSite();
+        when(repository.findById(siteId)).thenReturn(Optional.empty());
 
-        when(repository.findById(siteId)).thenReturn(Optional.of(site));
-        when(repository.existsByIdAndRoutersIsNotEmpty(siteId)).thenReturn(true);
+        assertThrows(NotFoundException.class, () -> service.delete(siteId));
 
-        ConflictException exception = assertThrows(
-                ConflictException.class,
-                () -> service.delete(siteId, false)
-        );
-
-        assertEquals("Cannot delete site with routers unless cascade=true", exception.getMessage());
-
-        verify(repository).findById(siteId);
-        verify(repository).existsByIdAndRoutersIsNotEmpty(siteId);
         verify(repository, never()).delete(any(NetworkSite.class));
-
-        verifyNoInteractions(routerRepository);
-        verifyNoInteractions(shelfRepository);
-        verifyNoInteractions(slotRepository);
-        verifyNoInteractions(cardRepository);
-    }
-
-    @Test
-    void shouldCascadeDeleteSiteWithRoutersAndChildren() {
-        Long siteId = 1L;
-
-        NetworkSite site = new NetworkSite();
-        Router router = mock(Router.class);
-        Shelf shelf = mock(Shelf.class);
-        Slot slot1 = mock(Slot.class);
-        Slot slot2 = mock(Slot.class);
-
-        when(router.getId()).thenReturn(10L);
-        when(shelf.getId()).thenReturn(20L);
-        when(slot1.getId()).thenReturn(30L);
-        when(slot2.getId()).thenReturn(31L);
-
-        when(repository.findById(siteId)).thenReturn(Optional.of(site));
-        when(repository.existsByIdAndRoutersIsNotEmpty(siteId)).thenReturn(true);
-        when(routerRepository.findBySiteId(siteId)).thenReturn(List.of(router));
-        when(shelfRepository.findByRouterId(10L)).thenReturn(List.of(shelf));
-        when(slotRepository.findByShelfId(20L)).thenReturn(List.of(slot1, slot2));
-
-        service.delete(siteId, true);
-
-        verify(repository).findById(siteId);
-        verify(repository).existsByIdAndRoutersIsNotEmpty(siteId);
-
-        verify(routerRepository).findBySiteId(siteId);
-        verify(shelfRepository).findByRouterId(10L);
-        verify(slotRepository).findByShelfId(20L);
-
-        verify(cardRepository).deleteBySlotId(30L);
-        verify(cardRepository).deleteBySlotId(31L);
-
-        verify(slotRepository).deleteByShelfId(20L);
-        verify(shelfRepository).deleteByRouterId(10L);
-        verify(routerRepository).deleteBySiteId(siteId);
-
-        verify(repository).delete(site);
-    }
-
-
-    @Test
-    void shouldReturnRoutersForSite() {
-        Long siteId = 1L;
-
-        NetworkSite site = new NetworkSite();
-
-        Router router1 = mock(Router.class);
-        Router router2 = mock(Router.class);
-
-        RouterResponse response1 = new RouterResponse();
-        response1.setHostname("router-01");
-
-        RouterResponse response2 = new RouterResponse();
-        response2.setHostname("router-02");
-
-        when(repository.findById(siteId)).thenReturn(Optional.of(site));
-        when(routerRepository.findBySiteId(siteId))
-                .thenReturn(List.of(router1, router2));
-        when(routerMapper.toResponse(router1)).thenReturn(response1);
-        when(routerMapper.toResponse(router2)).thenReturn(response2);
-
-        List<RouterResponse> result = service.getRouters(siteId);
-
-        assertNotNull(result);
-        assertEquals(2, result.size());
-        assertEquals("router-01", result.get(0).getHostname());
-        assertEquals("router-02", result.get(1).getHostname());
-
-        verify(repository).findById(siteId);
-        verify(routerRepository).findBySiteId(siteId);
-        verify(routerMapper).toResponse(router1);
-        verify(routerMapper).toResponse(router2);
     }
 
 

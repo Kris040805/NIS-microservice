@@ -1,14 +1,10 @@
 package com.example.inventory.controller;
 
 
-import com.example.inventory.config.RestAccessDeniedHandler;
-import com.example.inventory.config.RestAuthenticationEntryPoint;
-import com.example.inventory.config.SecurityConfig;
 import com.example.inventory.dto.request.SiteCreateRequest;
 import com.example.inventory.dto.request.SiteFullUpdateRequest;
 import com.example.inventory.dto.request.SitePartialUpdateRequest;
 import com.example.inventory.dto.response.PageResponse;
-import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.SiteResponse;
 import com.example.inventory.exception.ConflictException;
 import com.example.inventory.exception.NotFoundException;
@@ -16,11 +12,9 @@ import com.example.inventory.service.NetworkSiteService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,8 +27,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(NetworkSiteController.class)
-@Import({SecurityConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
-@WithMockUser
 public class NetworkSiteControllerTest {
 
     @Autowired
@@ -260,45 +252,14 @@ public class NetworkSiteControllerTest {
     void shouldDeleteSite() throws Exception {
         Long siteId = 1L;
 
-        doNothing().when(service).delete(siteId, false);
+        doNothing().when(service).delete(siteId);
 
         mockMvc.perform(delete("/api/v1/sites/{id}", siteId)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(service).delete(siteId, false);
-    }
-
-
-    @Test
-    void shouldGetRoutersForSite() throws Exception {
-        Long siteId = 1L;
-
-        RouterResponse router = new RouterResponse();
-        router.setId(10L);
-        router.setSiteId(siteId);
-        router.setHostname("router-01");
-        router.setVendor("Cisco");
-        router.setModel("ASR1000");
-        router.setSerialNumber("RTR-001");
-        router.setStatus("IN_SERVICE");
-
-        when(service.getRouters(siteId))
-                .thenReturn(List.of(router));
-
-        mockMvc.perform(get("/api/v1/sites/{id}/routers", siteId)
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(10))
-                .andExpect(jsonPath("$[0].siteId").value(1))
-                .andExpect(jsonPath("$[0].hostname").value("router-01"))
-                .andExpect(jsonPath("$[0].vendor").value("Cisco"))
-                .andExpect(jsonPath("$[0].model").value("ASR1000"))
-                .andExpect(jsonPath("$[0].serialNumber").value("RTR-001"))
-                .andExpect(jsonPath("$[0].status").value("IN_SERVICE"));
-
-        verify(service).getRouters(siteId);
+        verify(service).delete(siteId);
     }
 
 
