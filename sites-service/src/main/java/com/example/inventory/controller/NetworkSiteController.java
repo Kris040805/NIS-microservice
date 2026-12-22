@@ -4,19 +4,17 @@ import com.example.inventory.dto.request.SiteCreateRequest;
 import com.example.inventory.dto.request.SiteFullUpdateRequest;
 import com.example.inventory.dto.request.SitePartialUpdateRequest;
 import com.example.inventory.dto.response.PageResponse;
-import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.SiteResponse;
 import com.example.inventory.service.NetworkSiteService;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.data.domain.Pageable;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 
 @RestController
@@ -72,20 +70,10 @@ public class NetworkSiteController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean cascade) {
-        service.delete(id, cascade);
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
-
-
-    @GetMapping("/{id}/routers")
-    public ResponseEntity<List<RouterResponse>> getRouters(@PathVariable Long id) {
-        List<RouterResponse> response = service.getRouters(id);
-        return ResponseEntity.status(HttpStatus.OK).body(response);
-    }
-
-
-
 
 
 }

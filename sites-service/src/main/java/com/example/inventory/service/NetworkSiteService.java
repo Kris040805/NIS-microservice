@@ -4,17 +4,12 @@ import com.example.inventory.dto.request.SiteCreateRequest;
 import com.example.inventory.dto.request.SiteFullUpdateRequest;
 import com.example.inventory.dto.request.SitePartialUpdateRequest;
 import com.example.inventory.dto.response.PageResponse;
-import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.SiteResponse;
 import com.example.inventory.entity.NetworkSite;
-import com.example.inventory.entity.Router;
-import com.example.inventory.entity.Shelf;
-import com.example.inventory.entity.Slot;
 import com.example.inventory.exception.ConflictException;
 import com.example.inventory.exception.NotFoundException;
 import com.example.inventory.mapper.NetworkSiteMapper;
-import com.example.inventory.mapper.RouterMapper;
-import com.example.inventory.repository.*;
+import com.example.inventory.repository.NetworkSiteRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,21 +25,10 @@ public class NetworkSiteService {
 
     private final NetworkSiteMapper mapper;
     private final NetworkSiteRepository repository;
-    private final RouterRepository routerRepository;
-    private final ShelfRepository shelfRepository;
-    private final SlotRepository slotRepository;
-    private final CardRepository cardRepository;
-    private final RouterMapper routerMapper;
 
-
-    public NetworkSiteService(NetworkSiteMapper mapper, NetworkSiteRepository repository, RouterRepository routerRepository, ShelfRepository shelfRepository, SlotRepository slotRepository, CardRepository cardRepository, RouterMapper routerMapper) {
+    public NetworkSiteService(NetworkSiteMapper mapper, NetworkSiteRepository repository) {
         this.mapper = mapper;
         this.repository = repository;
-        this.routerRepository = routerRepository;
-        this.shelfRepository = shelfRepository;
-        this.slotRepository = slotRepository;
-        this.cardRepository = cardRepository;
-        this.routerMapper = routerMapper;
     }
 
     // Create site
@@ -145,57 +129,18 @@ public class NetworkSiteService {
 
 
     @Transactional
-    public void delete(Long id, boolean cascade) {
-        logger.info("Deleting network site with id: {} and cascade: {}", id, cascade);
+    public void delete(Long id) {
+        logger.info("Deleting network site with id: {}", id);
         NetworkSite site = repository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Network site not found with id: {}", id);
                     return new NotFoundException("Site with id " + id + " not found");
                 });
 
-        if (repository.existsByIdAndRoutersIsNotEmpty(id)) {
-            if (cascade) {
-                List<Router> routers = routerRepository.findBySiteId(id);
-
-                for (Router router : routers) {
-                    List<Shelf> shelves = shelfRepository.findByRouterId(router.getId());
-
-                    for (Shelf shelf : shelves) {
-                        List<Slot> slots = slotRepository.findByShelfId(shelf.getId());
-
-                        for (Slot slot : slots) {
-                            cardRepository.deleteBySlotId(slot.getId());
-                        }
-
-                        slotRepository.deleteByShelfId(shelf.getId());
-                    }
-
-                    shelfRepository.deleteByRouterId(router.getId());
-                }
-
-                routerRepository.deleteBySiteId(id);
-            } else {
-                logger.warn("Cannot delete network site with id: {} because it has routers and cascade=false", id);
-                throw new ConflictException("Cannot delete site with routers unless cascade=true");
-            }
-        }
-
         repository.delete(site);
         logger.info("Network site deleted successfully with id: {}", id);
     }
 
-
-    public List<RouterResponse> getRouters(Long id) {
-        logger.info("Fetching routers for network site with id: {}", id);
-        repository.findById(id).orElseThrow(() -> {
-            logger.warn("Network site not found with id: {}", id);
-            return new NotFoundException("Site with id " + id + " does not exist");
-        });
-
-        List<RouterResponse> routers = routerRepository.findBySiteId(id).stream().map(routerMapper::toResponse).toList();
-        logger.info("Found {} routers for network site with id: {}", routers.size(), id);
-        return routers;
-    }
 
 
 }
