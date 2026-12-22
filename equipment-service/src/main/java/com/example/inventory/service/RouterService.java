@@ -65,16 +65,44 @@ public class RouterService {
     }
 
 
-    public PageResponse<RouterResponse> getAll(Pageable pageable, String status) {
+    public PageResponse<RouterResponse> getAll(Pageable pageable, String status, Long siteId) {
 
-        logger.info("Fetching routers with status: {}", status);
-        Page<Router> routers = repository.findAllByFilters(status, pageable);
+        logger.info("Fetching routers with status: {} and siteId: {}", status, siteId);
+        Page<Router> routers = repository.findAllByFilters(status, siteId, pageable);
         logger.info("Found {} routers", routers.getTotalElements());
         List<RouterResponse> items = routers.getContent().stream().map(mapper::toResponse).toList();
 
         PageResponse<RouterResponse> response = new PageResponse<>(items, routers.getNumber(), routers.getSize(), routers.getTotalElements(), routers.getTotalPages());
         return response;
     }
+
+
+    public List<RouterResponse> getBySiteId(Long siteId) {
+        logger.info("Fetching routers for site with id: {}", siteId);
+
+        List<RouterResponse> routers = repository.findBySiteId(siteId)
+                .stream()
+                .map(mapper::toResponse)
+                .toList();
+
+        logger.info("Found {} routers for site with id: {}", routers.size(), siteId);
+
+        return routers;
+    }
+
+    @Transactional
+    public void deleteBySiteId(Long siteId) {
+        logger.info("Deleting all routers for site with id: {}", siteId);
+
+        List<Router> routers = repository.findBySiteId(siteId);
+
+        for (Router router : routers) {
+            delete(router.getId(), true);
+        }
+
+        logger.info("Deleted {} routers for site with id: {}", routers.size(), siteId);
+    }
+
 
     public RouterResponse getById(Long id) {
         logger.info("Fetching router with id: {}", id);

@@ -138,11 +138,11 @@ public class RouterServiceTest {
                 2
         );
 
-        when(repository.findAllByFilters(null, pageable)).thenReturn(routerPage);
+        when(repository.findAllByFilters(null, null, pageable)).thenReturn(routerPage);
         when(mapper.toResponse(router1)).thenReturn(response1);
         when(mapper.toResponse(router2)).thenReturn(response2);
 
-        PageResponse<RouterResponse> result = service.getAll(pageable, null);
+        PageResponse<RouterResponse> result = service.getAll(pageable, null, null);
 
         assertNotNull(result);
         assertEquals(2, result.getItems().size());
@@ -153,9 +153,54 @@ public class RouterServiceTest {
         assertEquals(2, result.getTotalElements());
         assertEquals(1, result.getTotalPages());
 
-        verify(repository).findAllByFilters(null, pageable);
+        verify(repository).findAllByFilters(null, null, pageable);
         verify(mapper).toResponse(router1);
         verify(mapper).toResponse(router2);
+    }
+
+
+    @Test
+    void shouldGetRoutersBySiteId() {
+        Long siteId = 5L;
+
+        Router router1 = new Router();
+        Router router2 = new Router();
+
+        RouterResponse response1 = new RouterResponse();
+        response1.setHostname("router-01");
+
+        RouterResponse response2 = new RouterResponse();
+        response2.setHostname("router-02");
+
+        when(repository.findBySiteId(siteId)).thenReturn(List.of(router1, router2));
+        when(mapper.toResponse(router1)).thenReturn(response1);
+        when(mapper.toResponse(router2)).thenReturn(response2);
+
+        List<RouterResponse> result = service.getBySiteId(siteId);
+
+        assertEquals(2, result.size());
+        assertEquals("router-01", result.get(0).getHostname());
+        assertEquals("router-02", result.get(1).getHostname());
+
+        verify(repository).findBySiteId(siteId);
+    }
+
+
+    @Test
+    void shouldDeleteAllRoutersOfSite() {
+        Long siteId = 5L;
+
+        Router router = mock(Router.class);
+        when(router.getId()).thenReturn(1L);
+
+        when(repository.findBySiteId(siteId)).thenReturn(List.of(router));
+        when(repository.findById(1L)).thenReturn(Optional.of(router));
+        when(repository.existsByIdAndShelvesIsNotEmpty(1L)).thenReturn(false);
+
+        service.deleteBySiteId(siteId);
+
+        verify(repository).findBySiteId(siteId);
+        verify(repository).delete(router);
     }
 
 

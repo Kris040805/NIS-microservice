@@ -45,9 +45,10 @@ public class RouterController {
     @GetMapping
     public ResponseEntity<PageResponse<RouterResponse>> getAll(
             @ParameterObject Pageable pageable,
-            @RequestParam(required = false) String status) {
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long siteId) {
 
-        PageResponse<RouterResponse> response = service.getAll(pageable, status);
+        PageResponse<RouterResponse> response = service.getAll(pageable, status, siteId);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
@@ -76,12 +77,17 @@ public class RouterController {
     }
 
 
+    @DeleteMapping
+    public ResponseEntity<Void> deleteBySiteId(@RequestParam Long siteId) {
+        service.deleteBySiteId(siteId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
     @GetMapping("/{id}/shelves")
     public ResponseEntity<List<ShelfResponse>> getShelves(@PathVariable Long id) {
         List<ShelfResponse> response = service.getShelves(id);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
-
 
     @GetMapping("/{id}/tree")
     public ResponseEntity<RouterTreeResponse> getTree(@PathVariable Long id) {

@@ -181,13 +181,26 @@ public class IntegrationTests {
                 .andExpect(jsonPath("$.id").value(slotId))
                 .andExpect(jsonPath("$.status").value("EMPTY"));
 
-
-        // DELETE ROUTER
+        // ROUTERS BY SITE
         mockMvc.perform(
-                        delete("/api/v1/routers/{id}", routerId)
-                                .param("cascade", "true"))
-                .andExpect(status().isNoContent());
+                        get("/api/v1/routers")
+                                .param("siteId", siteId.toString())
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(routerId));
 
+        mockMvc.perform(
+                        get("/api/v1/sites/{id}/routers", siteId)
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(routerId));
+
+        // DELETE ALL EQUIPMENT OF THE SITE
+        mockMvc.perform(
+                        delete("/api/v1/routers")
+                                .param("siteId", siteId.toString()))
+                .andExpect(status().isNoContent());
 
         // VERIFY ROUTER DELETED
         mockMvc.perform(
