@@ -36,9 +36,6 @@ public class RouterServiceTest {
     private RouterRepository repository;
 
     @Mock
-    private NetworkSiteRepository siteRepository;
-
-    @Mock
     private ShelfRepository shelfRepository;
 
     @Mock
@@ -69,7 +66,6 @@ public class RouterServiceTest {
         request.setSoftwareVersion("1.0");
         request.setStatus("IN_SERVICE");
 
-        NetworkSite site = new NetworkSite();
         Router router = new Router();
 
         RouterResponse expectedResponse = new RouterResponse();
@@ -77,9 +73,8 @@ public class RouterServiceTest {
         expectedResponse.setSerialNumber("SN001");
         expectedResponse.setStatus("IN_SERVICE");
 
-        when(siteRepository.findById(1L)).thenReturn(Optional.of(site));
         when(repository.existsByHostnameOrSerialNumber("router-01", "SN001")).thenReturn(false);
-        when(mapper.toEntity(request, site)).thenReturn(router);
+        when(mapper.toEntity(request)).thenReturn(router);
         when(repository.save(router)).thenReturn(router);
         when(mapper.toResponse(router)).thenReturn(expectedResponse);
 
@@ -90,9 +85,8 @@ public class RouterServiceTest {
         assertEquals("SN001", result.getSerialNumber());
         assertEquals("IN_SERVICE", result.getStatus());
 
-        verify(siteRepository).findById(1L);
         verify(repository).existsByHostnameOrSerialNumber("router-01", "SN001");
-        verify(mapper).toEntity(request, site);
+        verify(mapper).toEntity(request);
         verify(repository).save(router);
         verify(mapper).toResponse(router);
     }
@@ -110,9 +104,6 @@ public class RouterServiceTest {
         request.setSoftwareVersion("1.0");
         request.setStatus("IN_SERVICE");
 
-        NetworkSite site = new NetworkSite();
-
-        when(siteRepository.findById(1L)).thenReturn(Optional.of(site));
         when(repository.existsByHostnameOrSerialNumber("router-01", "SN001")).thenReturn(true);
 
         ConflictException exception = assertThrows(
@@ -120,13 +111,11 @@ public class RouterServiceTest {
                 () -> service.create(request)
         );
 
-
         assertEquals("Router with hostname or serial number already exists", exception.getMessage());
 
-        verify(siteRepository).findById(1L);
         verify(repository).existsByHostnameOrSerialNumber("router-01", "SN001");
         verify(repository, never()).save(any(Router.class));
-        verify(mapper, never()).toEntity(request, site);
+        verify(mapper, never()).toEntity(any(RouterCreateRequest.class));
     }
 
 
@@ -228,7 +217,6 @@ public class RouterServiceTest {
         request.setStatus("MAINTENANCE");
 
         Router router = new Router();
-        NetworkSite site = new NetworkSite();
 
         RouterResponse expectedResponse = new RouterResponse();
         expectedResponse.setHostname("router-02");
@@ -236,7 +224,6 @@ public class RouterServiceTest {
         expectedResponse.setStatus("MAINTENANCE");
 
         when(repository.findById(routerId)).thenReturn(Optional.of(router));
-        when(siteRepository.findById(2L)).thenReturn(Optional.of(site));
         when(repository.existsByHostnameAndIdNot("router-02", routerId)).thenReturn(false);
         when(repository.existsBySerialNumberAndIdNot("SN002", routerId)).thenReturn(false);
         when(repository.save(router)).thenReturn(router);
@@ -250,10 +237,9 @@ public class RouterServiceTest {
         assertEquals("MAINTENANCE", result.getStatus());
 
         verify(repository).findById(routerId);
-        verify(siteRepository).findById(2L);
         verify(repository).existsByHostnameAndIdNot("router-02", routerId);
         verify(repository).existsBySerialNumberAndIdNot("SN002", routerId);
-        verify(mapper).updateEntity(request, router, site);
+        verify(mapper).updateEntity(request, router);
         verify(repository).save(router);
         verify(mapper).toResponse(router);
     }
@@ -274,10 +260,8 @@ public class RouterServiceTest {
         request.setStatus("MAINTENANCE");
 
         Router router = new Router();
-        NetworkSite site = new NetworkSite();
 
         when(repository.findById(routerId)).thenReturn(Optional.of(router));
-        when(siteRepository.findById(request.getSiteId())).thenReturn(Optional.of(site));
         when(repository.existsByHostnameAndIdNot("router-02", routerId)).thenReturn(true);
 
         ConflictException exception = assertThrows(
@@ -288,9 +272,8 @@ public class RouterServiceTest {
         assertEquals("Router with hostname router-02 or serial number SN002 already exists", exception.getMessage());
 
         verify(repository).findById(routerId);
-        verify(siteRepository).findById(2L);
         verify(repository).existsByHostnameAndIdNot("router-02", routerId);
-        verify(mapper, never()).updateEntity(any(RouterFullUpdateRequest.class), any(Router.class), any(NetworkSite.class));
+        verify(mapper, never()).updateEntity(any(RouterFullUpdateRequest.class), any(Router.class));
     }
 
 
@@ -324,7 +307,7 @@ public class RouterServiceTest {
 
         verify(repository).findById(routerId);
         verify(repository).existsByHostnameAndIdNot("router-02", routerId);
-        verify(mapper).updateEntity(request, router, null);
+        verify(mapper).updateEntity(request, router);
         verify(repository).save(router);
         verify(mapper).toResponse(router);
     }
