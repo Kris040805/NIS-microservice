@@ -14,7 +14,7 @@ public class OpenApiConfig {
     public OpenAPI customOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Network Inventory API")
+                        .title("Sites Service API")
                         .version("v1")
                         .description("REST API for managing network sites."));
     }

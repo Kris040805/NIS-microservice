@@ -7,7 +7,6 @@ import com.example.inventory.dto.response.PageResponse;
 import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.RouterTreeResponse;
 import com.example.inventory.dto.response.ShelfResponse;
-import com.example.inventory.entity.NetworkSite;
 import com.example.inventory.entity.Router;
 import com.example.inventory.entity.Shelf;
 import com.example.inventory.entity.Slot;
@@ -15,7 +14,10 @@ import com.example.inventory.exception.ConflictException;
 import com.example.inventory.exception.NotFoundException;
 import com.example.inventory.mapper.RouterMapper;
 import com.example.inventory.mapper.ShelfMapper;
-import com.example.inventory.repository.*;
+import com.example.inventory.repository.CardRepository;
+import com.example.inventory.repository.RouterRepository;
+import com.example.inventory.repository.ShelfRepository;
+import com.example.inventory.repository.SlotRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,16 +33,14 @@ public class RouterService {
 
     private final RouterMapper mapper;
     private final RouterRepository repository;
-    private final NetworkSiteRepository networkSiteRepository;
     private final ShelfRepository shelfRepository;
     private final SlotRepository slotRepository;
     private final CardRepository cardRepository;
     private final ShelfMapper shelfMapper;
 
-    public RouterService(RouterMapper mapper, RouterRepository repository, NetworkSiteRepository networkSiteRepository, ShelfRepository shelfRepository, SlotRepository slotRepository, CardRepository cardRepository, ShelfMapper shelfMapper) {
+    public RouterService(RouterMapper mapper, RouterRepository repository, ShelfRepository shelfRepository, SlotRepository slotRepository, CardRepository cardRepository, ShelfMapper shelfMapper) {
         this.mapper = mapper;
         this.repository = repository;
-        this.networkSiteRepository = networkSiteRepository;
         this.shelfRepository = shelfRepository;
         this.slotRepository = slotRepository;
         this.cardRepository = cardRepository;
@@ -51,18 +51,12 @@ public class RouterService {
         logger.info("Creating router with hostname: {} and serial number: {}",
                 request.getHostname(), request.getSerialNumber());
 
-        NetworkSite site = networkSiteRepository.findById(request.getSiteId())
-                .orElseThrow(() -> {
-                    logger.warn("Network site not found with id: {}", request.getSiteId());
-                    return new NotFoundException("Site with id " + request.getSiteId() + " does not exist");
-                });
-
         if (repository.existsByHostnameOrSerialNumber(request.getHostname(), request.getSerialNumber())) {
             logger.warn("Cannot create router. Hostname or serial number already exists");
             throw new ConflictException("Router with hostname or serial number already exists");
         }
 
-        Router router = mapper.toEntity(request, site);
+        Router router = mapper.toEntity(request);
         Router saved = repository.save(router);
 
         logger.info("Router created successfully with id: {}", saved.getId());
@@ -104,18 +98,12 @@ public class RouterService {
                     return new NotFoundException("Router with id " + id + " does not exist");
                 });
 
-        NetworkSite site = networkSiteRepository.findById(request.getSiteId())
-                .orElseThrow(() -> {
-                    logger.warn("Network site not found with id: {}", request.getSiteId());
-                    return new NotFoundException("Site with id " + request.getSiteId() + " does not exist");
-                });
-
         if (repository.existsByHostnameAndIdNot(request.getHostname(), id) || repository.existsBySerialNumberAndIdNot(request.getSerialNumber(), id)) {
             logger.warn("Cannot update router. Hostname or serial number already exists");
             throw new ConflictException("Router with hostname " + request.getHostname() + " or serial number " + request.getSerialNumber() + " already exists");
         }
 
-        mapper.updateEntity(request, router, site);
+        mapper.updateEntity(request, router);
         Router updated = repository.save(router);
 
         logger.info("Router updated successfully with id: {}", updated.getId());
@@ -133,22 +121,12 @@ public class RouterService {
                     return new NotFoundException("Router with id " + id + " does not exist");
                 });
 
-        NetworkSite site = null;
-
-        if (request.getSiteId() != null) {
-            site = networkSiteRepository.findById(request.getSiteId())
-                    .orElseThrow(() -> {
-                        logger.warn("Network site not found with id: {}", request.getSiteId());
-                        return new NotFoundException("Site with id " + request.getSiteId() + " does not exist");
-                    });
-        }
-
         if ((request.getHostname() != null && repository.existsByHostnameAndIdNot(request.getHostname(), id)) || (request.getSerialNumber() != null && repository.existsBySerialNumberAndIdNot(request.getSerialNumber(), id))) {
             logger.warn("Cannot partially update router. Hostname or serial number already exists");
             throw new ConflictException("Router with hostname " + request.getHostname() + " or serial number " + request.getSerialNumber() + " already exists");
         }
 
-        mapper.updateEntity(request, router, site);
+        mapper.updateEntity(request, router);
         Router updated = repository.save(router);
 
         logger.info("Router partially updated successfully with id: {}", updated.getId());

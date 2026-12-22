@@ -6,7 +6,6 @@ import com.example.inventory.dto.request.RouterPartialUpdateRequest;
 import com.example.inventory.dto.response.RouterResponse;
 import com.example.inventory.dto.response.RouterTreeResponse;
 import com.example.inventory.dto.response.ShelfTreeResponse;
-import com.example.inventory.entity.NetworkSite;
 import com.example.inventory.entity.Router;
 import org.springframework.stereotype.Component;
 
@@ -21,9 +20,9 @@ public class RouterMapper {
         this.shelfMapper = shelfMapper;
     }
 
-    public Router toEntity(RouterCreateRequest request, NetworkSite site) {
+    public Router toEntity(RouterCreateRequest request) {
         Router router = new Router();
-        router.setSite(site);
+        router.setSiteId(request.getSiteId());
         router.setHostname(request.getHostname());
         router.setVendor(request.getVendor());
         router.setModel(request.getModel());
@@ -38,7 +37,7 @@ public class RouterMapper {
     public RouterResponse toResponse(Router router) {
         RouterResponse response = new RouterResponse();
         response.setId(router.getId());
-        response.setSiteId(router.getSite().getId());
+        response.setSiteId(router.getSiteId());
         response.setHostname(router.getHostname());
         response.setVendor(router.getVendor());
         response.setModel(router.getModel());
@@ -52,8 +51,8 @@ public class RouterMapper {
         return response;
     }
 
-    public void updateEntity(RouterFullUpdateRequest request, Router router, NetworkSite site) {
-        router.setSite(site);
+    public void updateEntity(RouterFullUpdateRequest request, Router router) {
+        router.setSiteId(request.getSiteId());
         router.setHostname(request.getHostname());
         router.setVendor(request.getVendor());
         router.setModel(request.getModel());
@@ -63,9 +62,9 @@ public class RouterMapper {
         router.setStatus(request.getStatus());
     }
 
-    public void updateEntity(RouterPartialUpdateRequest request, Router router, NetworkSite site) {
+    public void updateEntity(RouterPartialUpdateRequest request, Router router) {
         if (request.getSiteId() != null) {
-            router.setSite(site);
+            router.setSiteId(request.getSiteId());
         }
         if (request.getHostname() != null) {
             router.setHostname(request.getHostname());
@@ -94,7 +93,7 @@ public class RouterMapper {
         RouterTreeResponse response = new RouterTreeResponse();
 
         response.setId(router.getId());
-        response.setSiteId(router.getSite().getId());
+        response.setSiteId(router.getSiteId());
         response.setHostname(router.getHostname());
         response.setVendor(router.getVendor());
         response.setModel(router.getModel());
