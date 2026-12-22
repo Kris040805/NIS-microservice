@@ -1,4 +1,12 @@
-CREATE TABLE network_site (
+CREATE SCHEMA sites_schema;
+GO
+CREATE SCHEMA equipment_schema;
+GO
+CREATE SCHEMA gateway_schema;
+GO
+
+
+CREATE TABLE sites_schema.network_site (
     id BIGINT IDENTITY(1,1) NOT NULL,
     site_code VARCHAR(20) NOT NULL,
     name VARCHAR(120) NOT NULL,
@@ -24,7 +32,7 @@ CREATE TABLE network_site (
 );
 
 
-CREATE TABLE router (
+CREATE TABLE equipment_schema.router (
     id BIGINT IDENTITY(1,1) NOT NULL,
     site_id BIGINT NOT NULL,
     hostname VARCHAR(100) NOT NULL,
@@ -42,10 +50,6 @@ CREATE TABLE router (
     CONSTRAINT PK_router
         PRIMARY KEY (id),
 
-    CONSTRAINT FK_router_site
-        FOREIGN KEY (site_id)
-        REFERENCES network_site(id),
-
     CONSTRAINT UQ_router_hostname
         UNIQUE (hostname),
 
@@ -62,11 +66,11 @@ CREATE TABLE router (
 );
 
 CREATE NONCLUSTERED INDEX IX_router_site_id
-       ON router(site_id);
+       ON equipment_schema.router(site_id);
 
 
 
-CREATE TABLE shelf (
+CREATE TABLE equipment_schema.shelf (
     id BIGINT IDENTITY(1, 1) NOT NULL,
     router_id BIGINT NOT NULL,
     shelf_number INT NOT NULL,
@@ -84,7 +88,7 @@ CREATE TABLE shelf (
 
     CONSTRAINT FK_shelf_router
         FOREIGN KEY (router_id)
-        REFERENCES router(id),
+        REFERENCES equipment_schema.router(id),
 
     CONSTRAINT UQ_shelf_router_number
         UNIQUE (router_id, shelf_number),
@@ -94,12 +98,12 @@ CREATE TABLE shelf (
 );
 
 CREATE NONCLUSTERED INDEX IX_shelf_router_id
-       ON shelf(router_id);
+       ON equipment_schema.shelf(router_id);
 
 
 
 
-CREATE TABLE slot (
+CREATE TABLE equipment_schema.slot (
     id BIGINT IDENTITY(1, 1) NOT NULL,
     shelf_id BIGINT NOT NULL,
     slot_number INT NOT NULL,
@@ -115,7 +119,7 @@ CREATE TABLE slot (
 
     CONSTRAINT FK_slot_shelf
         FOREIGN KEY (shelf_id)
-        REFERENCES shelf(id),
+        REFERENCES equipment_schema.shelf(id),
 
     CONSTRAINT UQ_slot_shelf_number
         UNIQUE (shelf_id, slot_number),
@@ -130,12 +134,12 @@ CREATE TABLE slot (
 );
 
 CREATE NONCLUSTERED INDEX IX_slot_shelf_id
-       ON slot(shelf_id);
+       ON equipment_schema.slot(shelf_id);
 
 
 
 
-CREATE TABLE card (
+CREATE TABLE equipment_schema.card (
     id BIGINT IDENTITY(1, 1) NOT NULL,
     slot_id BIGINT NULL,
     part_number VARCHAR(60) NOT NULL,
@@ -154,7 +158,7 @@ CREATE TABLE card (
 
     CONSTRAINT FK_card_slot
         FOREIGN KEY (slot_id)
-        REFERENCES slot(id),
+        REFERENCES equipment_schema.slot(id),
 
     CONSTRAINT UQ_card_serial_number
         UNIQUE (serial_number),
@@ -172,12 +176,12 @@ CREATE TABLE card (
 );
 
 CREATE UNIQUE NONCLUSTERED INDEX UQ_card_slot
-              ON card(slot_id)
+              ON equipment_schema.card(slot_id)
               WHERE slot_id IS NOT NULL;
 
 
 
-CREATE TABLE app_user (
+CREATE TABLE gateway_schema.app_user (
     id BIGINT IDENTITY(1, 1) NOT NULL,
     username VARCHAR(50) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,

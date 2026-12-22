@@ -1,4 +1,4 @@
-INSERT INTO network_site (
+INSERT INTO sites_schema.network_site (
     site_code, name, address, city, country_code, latitude, longitude, status
 )
 VALUES
@@ -7,7 +7,7 @@ VALUES
 
 
 
-INSERT INTO router (
+INSERT INTO equipment_schema.router (
     site_id, hostname, vendor, model, serial_number, management_ip, software_version, status
 )
 VALUES
@@ -18,7 +18,7 @@ VALUES
 
 
 
-INSERT INTO shelf (
+INSERT INTO equipment_schema.shelf (
     router_id, shelf_number, shelf_type, serial_number, total_slots, status
 )
 VALUES
@@ -30,7 +30,7 @@ VALUES
 
 
 
-INSERT INTO slot (
+INSERT INTO equipment_schema.slot (
     shelf_id, slot_number, slot_type, status
 )
 VALUES
@@ -66,7 +66,7 @@ VALUES
 
 
 
-INSERT INTO card (
+INSERT INTO equipment_schema.card (
     slot_id, part_number, serial_number, card_type, port_count, hardware_revision, status
 )
 VALUES
@@ -85,7 +85,7 @@ VALUES
 
 
 
-INSERT INTO app_user (
+INSERT INTO gateway_schema.app_user (
     username, password_hash, role
 )
 VALUES

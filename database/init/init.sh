@@ -18,7 +18,7 @@ if [ "$EXISTS" = "1" ]; then
     $SQLCMD -d "$DB_NAME" -i /db/seed.sql
 fi
 
-echo "Creating application user..."
-$SQLCMD -d "$DB_NAME" -i /db/create-app-user.sql;
+echo "Creating application users..."
+$SQLCMD -d "$DB_NAME" -i /db/create-users.sql;
 
 echo "Database initialization finished."

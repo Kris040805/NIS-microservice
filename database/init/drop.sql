@@ -1,6 +1,9 @@
-DROP TABLE card;
-DROP TABLE slot;
-DROP TABLE shelf;
-DROP TABLE router;
-DROP TABLE network_site;
-DROP TABLE app_user;
+DROP TABLE equipment_schema.card;
+DROP TABLE equipment_schema.slot;
+DROP TABLE equipment_schema.shelf;
+DROP TABLE equipment_schema.router;
+DROP TABLE sites_schema.network_site;
+DROP TABLE gateway_schema.app_user;
+DROP SCHEMA equipment_schema;
+DROP SCHEMA sites_schema;
+DROP SCHEMA gateway_schema;
