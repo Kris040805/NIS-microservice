@@ -5,7 +5,6 @@ import org.hibernate.annotations.Generated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 
 @Entity
@@ -46,8 +45,7 @@ public class NetworkSite {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "site", fetch = FetchType.LAZY)
-    private List<Router> routers;
+
 
 
 
@@ -143,7 +141,4 @@ public class NetworkSite {
         this.updatedAt = updatedAt;
     }
 
-    public List<Router> getRouters() {
-        return routers;
-    }
 }

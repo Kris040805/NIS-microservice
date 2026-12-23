@@ -14,9 +14,8 @@ public class Router {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "site_id")
-    private NetworkSite site;
+    @Column(name = "site_id", nullable = false)
+    private Long siteId;
 
     @Column(nullable = false, length = 100)
     private String hostname;
@@ -63,13 +62,9 @@ public class Router {
         return id;
     }
 
-    public NetworkSite getSite() {
-        return site;
-    }
+    public Long getSiteId() { return siteId; }
 
-    public void setSite(NetworkSite site) {
-        this.site = site;
-    }
+    public void setSiteId(Long siteId) { this.siteId = siteId; }
 
     public String getHostname() {
         return hostname;

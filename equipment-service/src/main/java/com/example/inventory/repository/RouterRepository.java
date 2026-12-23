@@ -20,9 +20,11 @@ public interface RouterRepository extends JpaRepository<Router, Long> {
     @Query("""
         SELECT r FROM Router r
         WHERE (:status IS NULL OR r.status = :status)
+          AND (:siteId IS NULL OR r.siteId = :siteId)
     """)
     Page<Router> findAllByFilters(
             @Param("status") String status,
+            @Param("siteId") Long siteId,
             Pageable pageable
     );
 

@@ -3,188 +3,31 @@ package com.example.inventory.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
 @SpringBootTest
+@AutoConfigureMockMvc
 public class IntegrationTests {
 
-    private static final String USERNAME = "admin";
-    private static final String PASSWORD = "Admin#2026";
-
     @Autowired
-    private WebApplicationContext context;
-
     private MockMvc mockMvc;
-
-    @BeforeEach
-    void setUp() {
-
-        mockMvc = MockMvcBuilders
-                .webAppContextSetup(context)
-                .apply(springSecurity())
-                .defaultRequest(get("/").with(httpBasic(USERNAME, PASSWORD)))
-                .build();
-
-    }
-
-    @Test
-    void shouldCompleteSiteCrudFlow() throws Exception {
-
-        // POST
-        MvcResult result = mockMvc.perform(
-                        post("/api/v1/sites")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                                        {
-                                                            "siteCode": "TEST-SITE-001",
-                                                            "name": "Integration Test Site",
-                                                            "address": "Test Address",
-                                                            "city": "Sofia",
-                                                            "countryCode": "BG",
-                                                            "latitude": 42.6977,
-                                                            "longitude": 23.3219,
-                                                            "status": "ACTIVE"
-                                                        }
-                                        """))
-                .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.siteCode").value("TEST-SITE-001"))
-                .andExpect(jsonPath("$.name").value("Integration Test Site"))
-                .andExpect(jsonPath("$.city").value("Sofia"))
-                .andExpect(jsonPath("$.countryCode").value("BG"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andReturn();
-
-        String response = result.getResponse().getContentAsString();
-
-        JsonNode json = new ObjectMapper().readTree(response);
-
-        Long siteId = json.get("id").asLong();
-
-
-        // GET
-        mockMvc.perform(get("/api/v1/sites/{id}", siteId)
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(siteId))
-                .andExpect(jsonPath("$.siteCode").value("TEST-SITE-001"))
-                .andExpect(jsonPath("$.name").value("Integration Test Site"))
-                .andExpect(jsonPath("$.city").value("Sofia"))
-                .andExpect(jsonPath("$.countryCode").value("BG"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
-
-
-        // PUT
-        mockMvc.perform(put("/api/v1/sites/{id}", siteId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                           {
-                                                                               "siteCode": "TEST-SITE-001",
-                                                                               "name": "Updated Integration Test Site",
-                                                                               "address": "Updated Test Address",
-                                                                               "city": "Plovdiv",
-                                                                               "countryCode": "BG",
-                                                                               "latitude": 42.1354,
-                                                                               "longitude": 24.7453,
-                                                                               "status": "ACTIVE"
-                                                                           }
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(siteId))
-                .andExpect(jsonPath("$.siteCode").value("TEST-SITE-001"))
-                .andExpect(jsonPath("$.name").value("Updated Integration Test Site"))
-                .andExpect(jsonPath("$.address").value("Updated Test Address"))
-                .andExpect(jsonPath("$.city").value("Plovdiv"))
-                .andExpect(jsonPath("$.countryCode").value("BG"))
-                .andExpect(jsonPath("$.latitude").value(42.1354))
-                .andExpect(jsonPath("$.longitude").value(24.7453))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
-
-
-        // PATCH
-        mockMvc.perform(
-                        patch("/api/v1/sites/{id}", siteId)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                                      {
-                                                        "name": "Patched Integration Test Site"
-                                                      }
-                                        """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(siteId))
-                .andExpect(jsonPath("$.siteCode").value("TEST-SITE-001"))
-                .andExpect(jsonPath("$.name").value("Patched Integration Test Site"))
-                .andExpect(jsonPath("$.address").value("Updated Test Address"))
-                .andExpect(jsonPath("$.city").value("Plovdiv"))
-                .andExpect(jsonPath("$.countryCode").value("BG"))
-                .andExpect(jsonPath("$.latitude").value(42.1354))
-                .andExpect(jsonPath("$.longitude").value(24.7453))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
-
-
-        // DELETE
-        mockMvc.perform(
-                        delete("/api/v1/sites/{id}", siteId))
-                .andExpect(status().isNoContent());
-
-
-        // GET (should be Not Found)
-        mockMvc.perform(
-                        get("/api/v1/sites/{id}", siteId))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404));
-
-
-    }
 
 
     @Test
     void shouldCompleteNetworkInventoryLifecycle() throws Exception {
 
-        // SITE
-        MvcResult siteResult = mockMvc.perform(
-                        post("/api/v1/sites")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("""
-                                        {
-                                            "siteCode": "TEST-LIFECYCLE-001",
-                                            "name": "Lifecycle Test Site",
-                                            "address": "Test Address",
-                                            "city": "Sofia",
-                                            "countryCode": "BG",
-                                            "latitude": 42.6977,
-                                            "longitude": 23.3219,
-                                            "status": "ACTIVE"
-                                        }
-                                        """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.siteCode").value("TEST-LIFECYCLE-001"))
-                .andExpect(jsonPath("$.name").value("Lifecycle Test Site"))
-                .andReturn();
-
-        JsonNode siteJson = new ObjectMapper().readTree(siteResult.getResponse().getContentAsString());
-
-        Long siteId = siteJson.get("id").asLong();
-
+        // Site is owned by Sites Service, so Equipment only stores its id
+        Long siteId = 999L;
 
         // ROUTER
         MvcResult routerResult = mockMvc.perform(
@@ -338,17 +181,30 @@ public class IntegrationTests {
                 .andExpect(jsonPath("$.id").value(slotId))
                 .andExpect(jsonPath("$.status").value("EMPTY"));
 
-
-        // DELETE SITE
+        // ROUTERS BY SITE
         mockMvc.perform(
-                        delete("/api/v1/sites/{id}", siteId)
-                                .param("cascade", "true"))
+                        get("/api/v1/routers")
+                                .param("siteId", siteId.toString())
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(routerId));
+
+        mockMvc.perform(
+                        get("/api/v1/sites/{id}/routers", siteId)
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(routerId));
+
+        // DELETE ALL EQUIPMENT OF THE SITE
+        mockMvc.perform(
+                        delete("/api/v1/routers")
+                                .param("siteId", siteId.toString()))
                 .andExpect(status().isNoContent());
 
-
-        // VERIFY SITE DELETED
+        // VERIFY ROUTER DELETED
         mockMvc.perform(
-                        get("/api/v1/sites/{id}", siteId)
+                        get("/api/v1/routers/{id}", routerId)
                                 .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound());
 
